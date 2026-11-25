@@ -104,6 +104,7 @@
               </td>
               {% if can_manage_participants %}
                 <td>
+                  <div class="lms-participant-actions">
                   {% if enrollment.status == "active" %}
                     <button type="button" class="btn-text theme-secondary btn-sm"
                             data-lms-open-dialog="transfer-participant" data-enrollment-uuid="{{ enrollment.uuid }}"
@@ -116,6 +117,12 @@
                   {% else %}
                     <span class="lms-caption">Вне текущего состава</span>
                   {% endif %}
+                    <button type="button" class="btn-text theme-secondary btn-sm"
+                            data-lms-history-url="{{ url_for('lms-participants:history', project_uuid=project.uuid, enrollment_uuid=enrollment.uuid) }}"
+                            data-participant-name="{{ enrollment.full_name }}"
+                            aria-label="История слушателя {{ enrollment.full_name }}"
+                            aria-haspopup="dialog" aria-controls="participant-history">История</button>
+                  </div>
                 </td>
               {% endif %}
             </tr>
@@ -138,6 +145,22 @@
   </section>
 
   {% if can_manage_participants %}
+    <dialog class="dialog dialog-lg dialog-scrollable dialog-slide-down" id="participant-history"
+            aria-labelledby="participant-history-title">
+      {{ dialog_header("История зачисления", "participant-history-title") }}
+      <div class="dialog-body">
+        <p class="lms-help mb-3" data-lms-history-name></p>
+        <p class="lms-caption" role="status" aria-live="polite" data-lms-history-status></p>
+        <div class="alert theme-danger" role="alert" data-lms-history-error hidden></div>
+        <p class="lms-help" data-lms-history-empty hidden>История пока пуста.</p>
+        <ol class="lms-history-list lms-enrollment-history" aria-label="События зачисления" data-lms-history-list></ol>
+        <button type="button" class="btn-outline theme-secondary" data-lms-history-retry hidden>Повторить</button>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-outline theme-secondary" data-lms-close-dialog>Закрыть</button>
+      </div>
+    </dialog>
+
     <dialog class="lms-dialog" id="enroll-participant" aria-labelledby="enroll-participant-title"
             {% if participant_error %}aria-describedby="enroll-participant-error" data-lms-auto-open{% endif %}>
       {{ dialog_header("Зачислить слушателя", "enroll-participant-title") }}

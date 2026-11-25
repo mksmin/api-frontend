@@ -146,6 +146,113 @@ if (workspace) {
     });
   });
 
+  const historyDialog = workspace.querySelector('#participant-history');
+  if (historyDialog) {
+    const name = historyDialog.querySelector('[data-lms-history-name]');
+    const status = historyDialog.querySelector('[data-lms-history-status]');
+    const error = historyDialog.querySelector('[data-lms-history-error]');
+    const empty = historyDialog.querySelector('[data-lms-history-empty]');
+    const list = historyDialog.querySelector('[data-lms-history-list]');
+    const retry = historyDialog.querySelector('[data-lms-history-retry]');
+    const actions = {
+      enrolled: 'Зачислен',
+      transferred: 'Переведён в другой поток',
+      excluded: 'Исключён',
+      restored: 'Зачисление восстановлено',
+    };
+    const dateFormat = new Intl.DateTimeFormat('ru-RU', {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+    });
+    let historyUrl = '';
+    let historyRequest = null;
+
+    const renderEvent = (event) => {
+      const item = document.createElement('li');
+      const header = document.createElement('div');
+      header.className = 'lms-history-event-header';
+      const title = document.createElement('strong');
+      title.textContent = actions[event.action] || 'Изменение зачисления';
+      const time = document.createElement('time');
+      time.dateTime = event.created_at;
+      time.textContent = dateFormat.format(new Date(event.created_at));
+      header.append(title, time);
+
+      const detail = document.createElement('p');
+      const before = event.before_state?.flow_title || 'Без потока';
+      const after = event.after_state?.flow_title || 'Без потока';
+      detail.textContent = event.action === 'transferred'
+        ? `«${before}» → «${after}»`
+        : `Поток: «${after}»`;
+      const actor = document.createElement('p');
+      actor.textContent = `Автор: ${event.actor_name || 'Пользователь'}`;
+      item.append(header, detail, actor);
+      return item;
+    };
+
+    const loadHistory = async () => {
+      if (!historyDialog.open) return;
+      historyRequest?.abort();
+      const request = new AbortController();
+      historyRequest = request;
+      list.replaceChildren();
+      error.hidden = true;
+      empty.hidden = true;
+      retry.hidden = true;
+      status.textContent = 'Загружаем историю…';
+      historyDialog.setAttribute('aria-busy', 'true');
+      let failureMessage = 'Не удалось загрузить историю. Попробуй ещё раз.';
+
+      try {
+        const response = await fetch(historyUrl, {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: request.signal,
+        });
+        if (response.redirected || [401, 403].includes(response.status)) {
+          failureMessage = 'Сессия истекла. Обнови страницу и войди снова.';
+          throw new Error('Authentication required');
+        }
+        if (response.status === 404) {
+          failureMessage = 'Зачисление не найдено или больше недоступно.';
+        }
+        if (!response.ok) throw new Error('History request failed');
+        const events = await response.json();
+        if (!Array.isArray(events)) throw new Error('Invalid history response');
+        if (request.signal.aborted || historyRequest !== request) return;
+        list.replaceChildren(...events.map(renderEvent));
+        empty.hidden = events.length !== 0;
+        status.textContent = events.length ? `Записей в истории: ${events.length}` : '';
+      } catch {
+        if (request.signal.aborted || historyRequest !== request) return;
+        status.textContent = '';
+        error.textContent = failureMessage;
+        error.hidden = false;
+        retry.hidden = false;
+      } finally {
+        if (historyRequest === request) {
+          historyDialog.removeAttribute('aria-busy');
+        }
+      }
+    };
+
+    workspace.querySelectorAll('[data-lms-history-url]').forEach((button) => {
+      button.addEventListener('click', () => {
+        historyUrl = button.dataset.lmsHistoryUrl;
+        name.textContent = button.dataset.participantName || '';
+        historyDialog.showModal();
+        loadHistory();
+      });
+    });
+    retry.addEventListener('click', loadHistory);
+    historyDialog.addEventListener('close', () => {
+      historyRequest?.abort();
+      historyRequest = null;
+      historyDialog.removeAttribute('aria-busy');
+    });
+  }
+
   workspace.querySelectorAll('[data-lms-close-dialog]').forEach((button) => {
     button.addEventListener('click', () => button.closest('dialog')?.close());
   });

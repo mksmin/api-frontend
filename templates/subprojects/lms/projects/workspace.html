@@ -2,7 +2,7 @@
 
 {% block extra_head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ url_for('static', path='style/lms.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='style/lms.css') }}?v=enrollment-history-1">
 {% endblock %}
 
 {% block project_content %}
@@ -13,5 +13,5 @@
 
 {% block scripts %}
   {{ super() }}
-  <script type="module" src="{{ url_for('static', path='scripts/lms.js') }}?v=flow-picker-2"></script>
+  <script type="module" src="{{ url_for('static', path='scripts/lms.js') }}?v=enrollment-history-1"></script>
 {% endblock %}

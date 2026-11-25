@@ -508,6 +508,27 @@
   margin: 0.3rem 0 0;
   color: var(--lms-muted);
 }
+.lms-participant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lms-enrollment-history {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.lms-history-event-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+}
+.lms-history-event-header time {
+  color: var(--lms-muted);
+  font-size: 0.75rem;
+}
 .lms-reports-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
