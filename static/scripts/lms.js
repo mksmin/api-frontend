@@ -1,3 +1,5 @@
+import { Menu } from 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js';
+
 const workspace = document.querySelector('.lms-workspace');
 
 if (workspace) {
@@ -17,6 +19,109 @@ if (workspace) {
   const normalize = (value) =>
     value.normalize('NFKC').toLocaleLowerCase('ru').trim();
 
+  const flowPickers = new Map();
+  workspace.querySelectorAll('[data-lms-flow-picker]').forEach((picker) => {
+    const dialog = picker.closest('dialog');
+    const form = picker.closest('form');
+    const value = picker.querySelector('[data-lms-transfer-flow]');
+    const toggle = picker.querySelector('[data-bs-toggle="menu"]');
+    const label = picker.querySelector('[data-lms-flow-value]');
+    const search = picker.querySelector('[data-lms-flow-search]');
+    const noResults = picker.querySelector('[data-lms-flow-no-results]');
+    const options = Array.from(picker.querySelectorAll('[data-lms-flow-option]'));
+    const submit = form.querySelector('[type="submit"]');
+    const menu = Menu.getOrCreateInstance(toggle);
+    const ready =
+      !form.hasAttribute('data-lms-unavailable') &&
+      Boolean(form.querySelector('[name="token_key"]')?.value);
+
+    const select = (uuid) => {
+      const selected = options.find(
+        (option) => option.dataset.bsValue === uuid && !option.disabled
+      );
+      value.value = selected?.dataset.bsValue || '';
+      label.textContent = selected ? selected.textContent.trim() : 'Выбери поток';
+      label.classList.toggle('combobox-placeholder', !selected);
+      options.forEach((option) => {
+        const active = option === selected;
+        option.classList.toggle('selected', active);
+        option.setAttribute('aria-selected', String(active));
+      });
+      submit.disabled = !ready || !selected;
+    };
+
+    const filter = () => {
+      const query = normalize(search.value);
+      options.forEach((option) => {
+        option.hidden = !normalize(option.textContent).includes(query);
+      });
+      noResults.hidden = options.some(
+        (option) => !option.hidden && !option.disabled
+      );
+    };
+
+    const reset = (currentFlow) => {
+      menu.hide();
+      search.value = '';
+      options.forEach((option) => {
+        option.disabled = option.dataset.bsValue === currentFlow;
+      });
+      select('');
+      filter();
+    };
+
+    options.forEach((option) => {
+      option.addEventListener('click', () => {
+        if (option.disabled) return;
+        select(option.dataset.bsValue);
+        menu.hide();
+        toggle.focus();
+      });
+    });
+    search.addEventListener('input', filter);
+    search.addEventListener('keydown', (event) => {
+      const available = options.filter(
+        (option) => !option.hidden && !option.disabled
+      );
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        available[0]?.click();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        event.stopPropagation();
+        (event.key === 'ArrowDown' ? available[0] : available.at(-1))?.focus();
+      }
+    });
+    toggle.addEventListener('shown.bs.menu', () => {
+      search.value = '';
+      filter();
+      search.focus();
+    });
+    dialog.addEventListener('close', () => menu.hide());
+    form.addEventListener('submit', (event) => {
+      const valid = options.some(
+        (option) => !option.disabled && option.dataset.bsValue === value.value
+      );
+      if (!ready || !valid) {
+        event.preventDefault();
+        toggle.focus();
+      }
+    });
+
+    const enrollment = dialog.querySelector('[data-lms-enrollment-uuid]');
+    const trigger = Array.from(
+      workspace.querySelectorAll('[data-enrollment-uuid]')
+    ).find((button) => button.dataset.enrollmentUuid === enrollment.value);
+    if (trigger) {
+      dialog.querySelector('[data-lms-participant-name]').textContent =
+        trigger.dataset.participantName;
+    }
+    const saved = value.value;
+    reset(trigger?.dataset.flowUuid || '');
+    select(saved);
+    flowPickers.set(dialog, reset);
+  });
+
   workspace.querySelectorAll('[data-lms-open-dialog]').forEach((button) => {
     button.addEventListener('click', () => {
       const dialog = document.getElementById(button.dataset.lmsOpenDialog);
@@ -28,7 +133,6 @@ if (workspace) {
       const participantName = dialog.querySelector(
         '[data-lms-participant-name]'
       );
-      const flowSelect = dialog.querySelector('[data-lms-transfer-flow]');
 
       if (enrollmentInput) {
         enrollmentInput.value = button.dataset.enrollmentUuid || '';
@@ -36,12 +140,7 @@ if (workspace) {
       if (participantName) {
         participantName.textContent = button.dataset.participantName || '';
       }
-      if (flowSelect) {
-        flowSelect.value = '';
-        Array.from(flowSelect.options).forEach((option) => {
-          option.disabled = option.value === button.dataset.flowUuid;
-        });
-      }
+      flowPickers.get(dialog)?.(button.dataset.flowUuid || '');
 
       dialog.showModal();
     });
