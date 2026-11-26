@@ -1,0 +1,21 @@
+<div class="lms-participant-actions">
+  {% if enrollment.status == "active" %}
+    <button type="button" class="btn-text theme-secondary btn-sm"
+            data-bs-toggle="dialog" data-bs-target="#transfer-participant" data-enrollment-uuid="{{ enrollment.uuid }}"
+            data-participant-name="{{ enrollment.full_name }}"
+            data-flow-uuid="{{ enrollment.flow_uuid }}"
+            aria-label="Перевести слушателя {{ enrollment.full_name }}"
+    >Перевести
+    </button>
+  {% else %}
+    <span class="lms-caption">Вне текущего состава</span>
+  {% endif %}
+  <button type="button" class="btn-text theme-secondary btn-sm"
+          data-bs-toggle="dialog" data-bs-target="#participant-history"
+          data-lms-history-url="{{ url_for('lms-participants:history', project_uuid=project.uuid, enrollment_uuid=enrollment.uuid) }}"
+          data-participant-name="{{ enrollment.full_name }}"
+          aria-label="История слушателя {{ enrollment.full_name }}"
+          {% if enrollment.id not in history_enrollment_ids | default([]) %}disabled title="Истории пока нет"{% endif %}
+          aria-haspopup="dialog" aria-controls="participant-history">История
+  </button>
+</div>

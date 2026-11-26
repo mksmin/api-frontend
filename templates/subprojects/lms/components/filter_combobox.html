@@ -1,0 +1,27 @@
+{% macro filter_combobox(id, name, label, filter, all_label, searchable=false) %}
+  <div class="lms-field">
+    <label for="{{ id }}" id="{{ id }}-label">{{ label }}</label>
+    <input type="hidden" id="{{ id }}-value" name="{{ name }}" value="" data-lms-filter="{{ filter }}">
+    <button class="form-control combobox-toggle" type="button" id="{{ id }}"
+            data-bs-toggle="combobox" data-bs-input="#{{ id }}-value"
+            {% if searchable %}data-bs-search="true"{% endif %}
+            aria-haspopup="listbox" aria-expanded="false" aria-controls="{{ id }}-options"
+            aria-labelledby="{{ id }}-label {{ id }}-text">
+      <span class="combobox-value" id="{{ id }}-text">{{ all_label }}</span>
+      <i class="bi bi-chevron-down combobox-caret" aria-hidden="true"></i>
+    </button>
+    <div class="menu" id="{{ id }}-options" role="listbox" aria-labelledby="{{ id }}-label">
+      {% if searchable %}
+        <div class="combobox-search">
+          <input class="form-control combobox-search-input" type="search" placeholder="Найти поток"
+                 aria-label="Поиск потока" autocomplete="off">
+        </div>
+      {% endif %}
+      <button class="menu-item selected" type="button" data-bs-value="" role="option" aria-selected="true">{{ all_label }}</button>
+      {{ caller() }}
+      {% if searchable %}
+        <div class="combobox-no-results d-none">Потоки не найдены</div>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}

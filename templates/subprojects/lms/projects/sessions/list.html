@@ -12,7 +12,7 @@
 {% block workspace_content %}
   <header class="lms-page-header">
     <div><span class="lms-eyebrow">Учебный план</span><h2>Расписание</h2><p>Занятия проекта для всех потоков. Время указано в часовом поясе {{ timezone }}.</p></div>
-    {% if can_manage_sessions %}<button type="button" class="btn-solid theme-primary" data-lms-open-dialog="create-session"><i class="bi bi-plus-lg" aria-hidden="true"></i>Добавить занятие</button>{% endif %}
+    {% if can_manage_sessions %}<button type="button" class="btn-solid theme-primary" data-bs-toggle="dialog" data-bs-target="#create-session"><i class="bi bi-plus-lg" aria-hidden="true"></i>Добавить занятие</button>{% endif %}
   </header>
 
   <section class="lms-stats" aria-label="Занятия проекта">
@@ -57,9 +57,9 @@
   <aside class="lms-note"><i class="bi bi-info-circle" aria-hidden="true"></i><p>При отмене занятия его отметки сохраняются. Отменённое занятие исключается из расчёта посещаемости.</p></aside>
 
   {% if can_manage_sessions %}
-    <dialog class="lms-dialog" id="create-session" aria-labelledby="create-session-title">
+    <dialog class="dialog dialog-scrollable dialog-slide-down" id="create-session" aria-labelledby="create-session-title">
       {{ dialog_header("Новое занятие", "create-session-title") }}
-      <form class="lms-dialog-body" method="post" data-lms-session-form {% if create_session_url | default('') %}action="{{ create_session_url }}"{% else %}data-lms-unavailable{% endif %}>
+      <form class="dialog-body" method="post" data-lms-session-form {% if create_session_url | default('') %}action="{{ create_session_url }}"{% else %}data-lms-unavailable{% endif %}>
         {{ csrf_field(csrf_token | default('')) }}
         <div class="lms-form-grid">
           <div class="lms-field lms-field-wide"><label for="new-session-title">Название</label><input class="form-control" id="new-session-title" name="title" maxlength="254" placeholder="Например, Основы работы с данными" required></div>
@@ -68,7 +68,7 @@
           <div class="lms-field"><label for="new-session-end">Окончание</label><input class="form-control" id="new-session-end" name="ends_at" type="time" required data-lms-end-time></div>
         </div>
         <p class="lms-help">Часовой пояс: {{ timezone }}. Занятие общее для всех потоков. Время окончания должно быть позже времени начала.</p>
-        <div class="lms-form-actions"><button type="button" class="btn-outline theme-secondary" data-lms-close-dialog>Отмена</button><button type="submit" class="btn-solid theme-primary" {% if not create_session_url | default('') or not csrf_token | default('') %}disabled{% endif %}>Добавить занятие</button></div>
+        <div class="lms-form-actions"><button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Отмена</button><button type="submit" class="btn-solid theme-primary" {% if not create_session_url | default('') or not csrf_token | default('') %}disabled{% endif %}>Добавить занятие</button></div>
       </form>
     </dialog>
   {% endif %}

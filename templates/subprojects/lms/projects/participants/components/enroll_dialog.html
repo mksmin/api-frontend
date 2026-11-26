@@ -1,0 +1,47 @@
+{% from "subprojects/lms/components/workspace_ui.html" import csrf_field, dialog_header %}
+
+<dialog class="dialog dialog-scrollable dialog-slide-down" id="enroll-participant" aria-labelledby="enroll-participant-title"
+        {% if participant_error %}aria-describedby="enroll-participant-error" data-lms-auto-open{% endif %}>
+  {{ dialog_header("Зачислить слушателя", "enroll-participant-title") }}
+  <form class="dialog-body" method="post" {% if enroll_url | default("") %}action="{{ enroll_url }}"
+        {% else %}data-lms-unavailable{% endif %}>
+    {{ csrf_field(csrf_token | default("")) }}
+    {% if participant_error %}
+      <div class="alert theme-danger" id="enroll-participant-error" role="alert" tabindex="-1">
+        {{ participant_error }}
+      </div>
+    {% endif %}
+    <div class="lms-form-grid">
+      <div class="lms-field lms-field-wide"><label for="enroll-name">ФИО</label><input class="form-control"
+                                                                                       id="enroll-name"
+                                                                                       name="full_name"
+                                                                                       value="{{ participant_form.full_name | default('') }}"
+                                                                                       autocomplete="name"
+                                                                                       maxlength="254" required>
+      </div>
+      <div class="lms-field lms-field-wide"><label for="enroll-email">Email</label><input class="form-control"
+                                                                                          id="enroll-email"
+                                                                                          name="email" type="email"
+                                                                                          value="{{ participant_form.email | default('') }}"
+                                                                                          autocomplete="email"
+                                                                                          maxlength="254" required>
+      </div>
+      <div class="lms-field lms-field-wide"><label for="enroll-flow">Поток</label><select class="form-select"
+                                                                                          id="enroll-flow"
+                                                                                          name="flow_uuid" required>
+        <option value="">Выбери поток</option>{% for item in flows %}
+        <option value="{{ item.uuid }}"
+                {% if participant_form.flow_uuid | default('') | string == item.uuid | string %}selected{% endif %}>{{ item.title }}</option>{% endfor %}
+      </select></div>
+    </div>
+    <p class="lms-help">Если слушатель с таким email уже есть в справочнике, будет использована существующая
+      запись.</p>
+    <div class="lms-form-actions">
+      <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Отмена</button>
+      <button type="submit" class="btn-solid theme-primary"
+              {% if not enroll_url | default('') or not csrf_token | default('') or not flows %}disabled{% endif %}>
+        Зачислить
+      </button>
+    </div>
+  </form>
+</dialog>

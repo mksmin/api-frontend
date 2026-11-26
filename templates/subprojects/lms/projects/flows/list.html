@@ -28,6 +28,12 @@
   </header>
 
   {% if flows %}
+    <div data-lms-flow-counts
+         data-lms-participants-url="{{ url_for('lms-participants:list', project_uuid=project.uuid) }}">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <p class="fg-3 text-sm mb-0" role="status" data-lms-flow-count-status>Загружаем количество слушателей…</p>
+        <button type="button" class="btn-text theme-secondary btn-sm" data-lms-flow-count-retry hidden>Повторить</button>
+      </div>
 
     <!-- Карточки потоков -->
     <section class="row row-cols-1 md:row-cols-2 xl:row-cols-3 g-4">
@@ -56,6 +62,12 @@
                 Образовательный поток
               </p>
 
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-people fg-3" aria-hidden="true"></i>
+                <span class="fg-3 text-sm">Активные слушатели</span>
+                <strong class="ms-auto" data-lms-flow-count="{{ flow.uuid }}">—</strong>
+              </div>
+
               <div class="mt-auto pt-3">
                 <a
                   href="/lms/projects/{{ project.uuid }}/flows/{{ flow.uuid }}"
@@ -73,6 +85,7 @@
       {% endfor %}
 
     </section>
+    </div>
 
   {% else %}
 
@@ -103,4 +116,9 @@
 
   {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script type="module" src="{{ url_for('static', path='scripts/flow-list.js') }}?v=1"></script>
 {% endblock %}

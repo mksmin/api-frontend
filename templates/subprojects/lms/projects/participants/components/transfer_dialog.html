@@ -1,0 +1,60 @@
+{% from "subprojects/lms/components/workspace_ui.html" import csrf_field, dialog_header %}
+
+<dialog
+  class="dialog dialog-lg dialog-slide-down"
+  id="transfer-participant"
+  aria-labelledby="transfer-participant-title"
+  {% if transfer_error %}aria-describedby="transfer-participant-error" data-lms-auto-open{% endif %}>
+  {{ dialog_header(
+  "Перевести в другой поток",
+  "transfer-participant-title") }}
+  <form class="dialog-body" method="post" {% if transfer_url | default('') %}action="{{ transfer_url }}"
+        {% else %}data-lms-unavailable{% endif %}>
+    {{ csrf_field(csrf_token | default('')) }}
+    <input type="hidden" name="enrollment_uuid" value="{{ transfer_form.enrollment_uuid | default('') }}"
+           data-lms-enrollment-uuid>
+    <p class="lms-help mb-3" data-lms-participant-name></p>
+    {% if transfer_error %}
+      <div class="alert theme-danger" id="transfer-participant-error" role="alert" tabindex="-1">
+        {{ transfer_error }}
+      </div>
+    {% endif %}
+
+    <div class="form-field">
+      <label for="transfer-flow" class="form-label" id="transfer-flow-label">Новый поток</label>
+      <div class="combobox" data-lms-flow-picker>
+        <input type="hidden" name="flow_uuid" value="{{ transfer_form.flow_uuid | default('') }}"
+               data-lms-transfer-flow>
+        <button class="form-control combobox-toggle" type="button" id="transfer-flow"
+                data-bs-toggle="menu" aria-haspopup="listbox" aria-expanded="false"
+                aria-controls="transfer-flow-options" aria-labelledby="transfer-flow-label transfer-flow-value">
+          <span class="combobox-value combobox-placeholder" id="transfer-flow-value" data-lms-flow-value>Выбери поток</span>
+          <i class="bi bi-chevron-down combobox-caret" aria-hidden="true"></i>
+        </button>
+        <div class="menu w-100" id="transfer-flow-menu">
+          <div class="p-2">
+            <input class="form-control combobox-search-input" type="search"
+                   placeholder="Найти поток" aria-label="Поиск потока" autocomplete="off" data-lms-flow-search>
+          </div>
+          <div id="transfer-flow-options" role="listbox" aria-labelledby="transfer-flow-label">
+            {% for item in flows %}
+              <button class="menu-item" type="button" role="option" aria-selected="false"
+                      data-bs-value="{{ item.uuid }}" data-lms-flow-option>
+                <span class="menu-item-content"><span>{{ item.title }}</span></span>
+              </button>
+            {% endfor %}
+          </div>
+          <p class="fg-3 text-sm p-3 mb-0" data-lms-flow-no-results hidden>Нет доступных потоков</p>
+        </div>
+      </div>
+    </div>
+    <p class="lms-help">Сохранённые отметки посещаемости останутся у слушателя после перевода.</p>
+    <div class="lms-form-actions">
+      <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Отмена</button>
+      <button type="submit" class="btn-solid theme-primary"
+              disabled>
+        Перевести
+      </button>
+    </div>
+  </form>
+</dialog>

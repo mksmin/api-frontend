@@ -1,0 +1,24 @@
+{% from "subprojects/lms/components/workspace_ui.html" import csrf_field, dialog_header %}
+
+<dialog class="dialog dialog-scrollable dialog-slide-down" id="import-participants" aria-labelledby="import-participants-title">
+  {{ dialog_header("Импорт слушателей", "import-participants-title") }}
+  <form class="dialog-body" method="post" enctype="multipart/form-data"
+        {% if import_url | default('') %}action="{{ import_url }}"{% else %}data-lms-unavailable{% endif %}>
+    {{ csrf_field(csrf_token | default('')) }}
+    <div class="lms-note"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+      <p>В файле должны быть колонки <strong>ФИО, email и поток</strong>. Повторные зачисления будут пропущены,
+        ошибки — показаны по строкам.</p></div>
+    <div class="lms-field"><label for="import-file">Файл Excel</label><input class="form-control" id="import-file"
+                                                                             name="file" type="file"
+                                                                             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                                                             required></div>
+    {% if import_template_url | default('') %}
+      <p class="lms-help"><a href="{{ import_template_url }}">Скачать шаблон импорта</a></p>{% endif %}
+    <div class="lms-form-actions">
+      <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Отмена</button>
+      <button type="submit" class="btn-solid theme-primary"
+              {% if not import_url | default('') or not csrf_token | default('') %}disabled{% endif %}>Импортировать
+      </button>
+    </div>
+  </form>
+</dialog>

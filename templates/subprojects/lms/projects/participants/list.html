@@ -1,5 +1,6 @@
 {% extends "subprojects/lms/projects/workspace.html" %}
-{% from "subprojects/lms/components/workspace_ui.html" import stat, empty, csrf_field, dialog_header %}
+{% from "subprojects/lms/components/workspace_ui.html" import stat, empty %}
+{% from "subprojects/lms/components/filter_combobox.html" import filter_combobox %}
 
 {% set project_section = "participants" %}
 {% set enrollments = enrollments | default([], true) %}
@@ -22,10 +23,10 @@
     </div>
     {% if can_manage_participants %}
       <div class="lms-actions">
-        <button type="button" class="btn-outline theme-secondary" data-lms-open-dialog="import-participants">
+        <button type="button" class="btn-outline theme-secondary" data-bs-toggle="dialog" data-bs-target="#import-participants">
           <i class="bi bi-upload" aria-hidden="true"></i>Импорт XLSX
         </button>
-        <button type="button" class="btn-solid theme-primary" data-lms-open-dialog="enroll-participant"
+        <button type="button" class="btn-solid theme-primary" data-bs-toggle="dialog" data-bs-target="#enroll-participant"
                 {% if not flows %}disabled title="Сначала добавь поток в проект"{% endif %}>
           <i class="bi bi-person-plus" aria-hidden="true"></i>Зачислить слушателя
         </button>
@@ -58,22 +59,15 @@
                    data-lms-filter="search">
           </div>
         </div>
-        <div class="lms-field">
-          <label for="participant-flow">Поток</label>
-          <select class="form-select" id="participant-flow" name="flow_uuid" data-lms-filter="flow">
-            <option value="">Все потоки</option>
-            {% for item in flows %}
-              <option value="{{ item.uuid }}">{{ item.title }}</option>{% endfor %}
-          </select>
-        </div>
-        <div class="lms-field">
-          <label for="participant-status">Статус</label>
-          <select class="form-select" id="participant-status" name="status" data-lms-filter="status">
-            <option value="">Все зачисления</option>
-            <option value="active">Активные</option>
-            <option value="excluded">Исключённые</option>
-          </select>
-        </div>
+        {% call filter_combobox("participant-flow", "flow_uuid", "Поток", "flow", "Все потоки", searchable=true) %}
+          {% for item in flows %}
+            <button class="menu-item" type="button" data-bs-value="{{ item.uuid }}" role="option" aria-selected="false">{{ item.title }}</button>
+          {% endfor %}
+        {% endcall %}
+        {% call filter_combobox("participant-status", "status", "Статус", "status", "Все зачисления") %}
+          <button class="menu-item" type="button" data-bs-value="active" role="option" aria-selected="false">Активные</button>
+          <button class="menu-item" type="button" data-bs-value="excluded" role="option" aria-selected="false">Исключённые</button>
+        {% endcall %}
         <button type="reset" class="btn-text theme-secondary">Сбросить</button>
       </form>
 
@@ -104,25 +98,7 @@
               </td>
               {% if can_manage_participants %}
                 <td>
-                  <div class="lms-participant-actions">
-                  {% if enrollment.status == "active" %}
-                    <button type="button" class="btn-text theme-secondary btn-sm"
-                            data-lms-open-dialog="transfer-participant" data-enrollment-uuid="{{ enrollment.uuid }}"
-                            data-participant-name="{{ enrollment.full_name }}"
-                            data-flow-uuid="{{ enrollment.flow_uuid }}"
-                            aria-label="Перевести слушателя {{ enrollment.full_name }}"
-                            data-bs-backdrop="static"
-                    >Перевести
-                    </button>
-                  {% else %}
-                    <span class="lms-caption">Вне текущего состава</span>
-                  {% endif %}
-                    <button type="button" class="btn-text theme-secondary btn-sm"
-                            data-lms-history-url="{{ url_for('lms-participants:history', project_uuid=project.uuid, enrollment_uuid=enrollment.uuid) }}"
-                            data-participant-name="{{ enrollment.full_name }}"
-                            aria-label="История слушателя {{ enrollment.full_name }}"
-                            aria-haspopup="dialog" aria-controls="participant-history">История</button>
-                  </div>
+                  {% include "subprojects/lms/projects/participants/components/participant_actions.html" %}
                 </td>
               {% endif %}
             </tr>
@@ -145,146 +121,12 @@
   </section>
 
   {% if can_manage_participants %}
-    <dialog class="dialog dialog-lg dialog-scrollable dialog-slide-down" id="participant-history"
-            aria-labelledby="participant-history-title">
-      {{ dialog_header("История зачисления", "participant-history-title") }}
-      <div class="dialog-body">
-        <p class="lms-help mb-3" data-lms-history-name></p>
-        <p class="lms-caption" role="status" aria-live="polite" data-lms-history-status></p>
-        <div class="alert theme-danger" role="alert" data-lms-history-error hidden></div>
-        <p class="lms-help" data-lms-history-empty hidden>История пока пуста.</p>
-        <ol class="lms-history-list lms-enrollment-history" aria-label="События зачисления" data-lms-history-list></ol>
-        <button type="button" class="btn-outline theme-secondary" data-lms-history-retry hidden>Повторить</button>
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn-outline theme-secondary" data-lms-close-dialog>Закрыть</button>
-      </div>
-    </dialog>
+    {% include "subprojects/lms/projects/participants/components/history_dialog.html" %}
 
-    <dialog class="lms-dialog" id="enroll-participant" aria-labelledby="enroll-participant-title"
-            {% if participant_error %}aria-describedby="enroll-participant-error" data-lms-auto-open{% endif %}>
-      {{ dialog_header("Зачислить слушателя", "enroll-participant-title") }}
-      <form class="lms-dialog-body" method="post" {% if enroll_url | default("") %}action="{{ enroll_url }}"
-            {% else %}data-lms-unavailable{% endif %}>
-        {{ csrf_field(csrf_token | default("")) }}
-        {% if participant_error %}
-          <div class="alert theme-danger" id="enroll-participant-error" role="alert" tabindex="-1">
-            {{ participant_error }}
-          </div>
-        {% endif %}
-        <div class="lms-form-grid">
-          <div class="lms-field lms-field-wide"><label for="enroll-name">ФИО</label><input class="form-control"
-                                                                                           id="enroll-name"
-                                                                                           name="full_name"
-                                                                                           value="{{ participant_form.full_name | default('') }}"
-                                                                                           autocomplete="name"
-                                                                                           maxlength="254" required>
-          </div>
-          <div class="lms-field lms-field-wide"><label for="enroll-email">Email</label><input class="form-control"
-                                                                                              id="enroll-email"
-                                                                                              name="email" type="email"
-                                                                                              value="{{ participant_form.email | default('') }}"
-                                                                                              autocomplete="email"
-                                                                                              maxlength="254" required>
-          </div>
-          <div class="lms-field lms-field-wide"><label for="enroll-flow">Поток</label><select class="form-select"
-                                                                                              id="enroll-flow"
-                                                                                              name="flow_uuid" required>
-            <option value="">Выбери поток</option>{% for item in flows %}
-            <option value="{{ item.uuid }}"
-                    {% if participant_form.flow_uuid | default('') | string == item.uuid | string %}selected{% endif %}>{{ item.title }}</option>{% endfor %}
-          </select></div>
-        </div>
-        <p class="lms-help">Если слушатель с таким email уже есть в справочнике, будет использована существующая
-          запись.</p>
-        <div class="lms-form-actions">
-          <button type="button" class="btn-outline theme-secondary" data-lms-close-dialog>Отмена</button>
-          <button type="submit" class="btn-solid theme-primary"
-                  {% if not enroll_url | default('') or not csrf_token | default('') or not flows %}disabled{% endif %}>
-            Зачислить
-          </button>
-        </div>
-      </form>
-    </dialog>
+    {% include "subprojects/lms/projects/participants/components/enroll_dialog.html" %}
 
-    <dialog class="lms-dialog" id="import-participants" aria-labelledby="import-participants-title">
-      {{ dialog_header("Импорт слушателей", "import-participants-title") }}
-      <form class="lms-dialog-body" method="post" enctype="multipart/form-data"
-            {% if import_url | default('') %}action="{{ import_url }}"{% else %}data-lms-unavailable{% endif %}>
-        {{ csrf_field(csrf_token | default('')) }}
-        <div class="lms-note"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
-          <p>В файле должны быть колонки <strong>ФИО, email и поток</strong>. Повторные зачисления будут пропущены,
-            ошибки — показаны по строкам.</p></div>
-        <div class="lms-field"><label for="import-file">Файл Excel</label><input class="form-control" id="import-file"
-                                                                                 name="file" type="file"
-                                                                                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                                                                                 required></div>
-        {% if import_template_url | default('') %}
-          <p class="lms-help"><a href="{{ import_template_url }}">Скачать шаблон импорта</a></p>{% endif %}
-        <div class="lms-form-actions">
-          <button type="button" class="btn-outline theme-secondary" data-lms-close-dialog>Отмена</button>
-          <button type="submit" class="btn-solid theme-primary"
-                  {% if not import_url | default('') or not csrf_token | default('') %}disabled{% endif %}>Импортировать
-          </button>
-        </div>
-      </form>
-    </dialog>
+    {% include "subprojects/lms/projects/participants/components/import_dialog.html" %}
 
-    <dialog
-      class="dialog dialog-lg dialog-slide-down"
-      id="transfer-participant"
-      aria-labelledby="transfer-participant-title"
-      {% if transfer_error %}aria-describedby="transfer-participant-error" data-lms-auto-open{% endif %}>
-      {{ dialog_header(
-      "Перевести в другой поток",
-      "transfer-participant-title") }}
-      <form class="dialog-body" method="post" {% if transfer_url | default('') %}action="{{ transfer_url }}"
-            {% else %}data-lms-unavailable{% endif %}>
-        {{ csrf_field(csrf_token | default('')) }}
-        <input type="hidden" name="enrollment_uuid" value="{{ transfer_form.enrollment_uuid | default('') }}" data-lms-enrollment-uuid>
-        <p class="lms-help mb-3" data-lms-participant-name></p>
-        {% if transfer_error %}
-          <div class="alert theme-danger" id="transfer-participant-error" role="alert" tabindex="-1">
-            {{ transfer_error }}
-          </div>
-        {% endif %}
-
-        <div class="form-field">
-          <label for="transfer-flow" class="form-label" id="transfer-flow-label">Новый поток</label>
-          <div class="combobox" data-lms-flow-picker>
-            <input type="hidden" name="flow_uuid" value="{{ transfer_form.flow_uuid | default('') }}" data-lms-transfer-flow>
-            <button class="form-control combobox-toggle" type="button" id="transfer-flow"
-                    data-bs-toggle="menu" aria-haspopup="listbox" aria-expanded="false"
-                    aria-controls="transfer-flow-options" aria-labelledby="transfer-flow-label transfer-flow-value">
-              <span class="combobox-value combobox-placeholder" id="transfer-flow-value" data-lms-flow-value>Выбери поток</span>
-              <i class="bi bi-chevron-down combobox-caret" aria-hidden="true"></i>
-            </button>
-            <div class="menu" id="transfer-flow-menu">
-              <div class="p-2">
-                <input class="form-control combobox-search-input" type="search"
-                       placeholder="Найти поток" aria-label="Поиск потока" autocomplete="off" data-lms-flow-search>
-              </div>
-              <div id="transfer-flow-options" role="listbox" aria-labelledby="transfer-flow-label">
-                {% for item in flows %}
-                  <button class="menu-item" type="button" role="option" aria-selected="false"
-                          data-bs-value="{{ item.uuid }}" data-lms-flow-option>
-                    <span class="menu-item-content"><span>{{ item.title }}</span></span>
-                  </button>
-                {% endfor %}
-              </div>
-              <p class="fg-3 text-sm p-3 mb-0" data-lms-flow-no-results hidden>Нет доступных потоков</p>
-            </div>
-          </div>
-        </div>
-        <p class="lms-help">Сохранённые отметки посещаемости останутся у слушателя после перевода.</p>
-        <div class="lms-form-actions">
-          <button type="button" class="btn-outline theme-secondary" data-lms-close-dialog>Отмена</button>
-          <button type="submit" class="btn-solid theme-primary"
-                  disabled>
-            Перевести
-          </button>
-        </div>
-      </form>
-    </dialog>
+    {% include "subprojects/lms/projects/participants/components/transfer_dialog.html" %}
   {% endif %}
 {% endblock %}

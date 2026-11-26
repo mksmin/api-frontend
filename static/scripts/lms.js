@@ -1,4 +1,4 @@
-import { Menu } from 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js';
+import { Combobox, Dialog, Menu } from 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js';
 
 const workspace = document.querySelector('.lms-workspace');
 
@@ -122,10 +122,10 @@ if (workspace) {
     flowPickers.set(dialog, reset);
   });
 
-  workspace.querySelectorAll('[data-lms-open-dialog]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const dialog = document.getElementById(button.dataset.lmsOpenDialog);
-      if (!(dialog instanceof HTMLDialogElement)) return;
+  workspace.querySelectorAll('dialog').forEach((dialog) => {
+    dialog.addEventListener('show.bs.dialog', (event) => {
+      const button = event.relatedTarget;
+      if (!(button instanceof HTMLElement)) return;
 
       const enrollmentInput = dialog.querySelector(
         '[data-lms-enrollment-uuid]'
@@ -141,8 +141,6 @@ if (workspace) {
         participantName.textContent = button.dataset.participantName || '';
       }
       flowPickers.get(dialog)?.(button.dataset.flowUuid || '');
-
-      dialog.showModal();
     });
   });
 
@@ -237,40 +235,25 @@ if (workspace) {
       }
     };
 
-    workspace.querySelectorAll('[data-lms-history-url]').forEach((button) => {
-      button.addEventListener('click', () => {
-        historyUrl = button.dataset.lmsHistoryUrl;
-        name.textContent = button.dataset.participantName || '';
-        historyDialog.showModal();
-        loadHistory();
-      });
+    historyDialog.addEventListener('show.bs.dialog', (event) => {
+      const button = event.relatedTarget;
+      if (!(button instanceof HTMLElement)) return;
+      historyUrl = button.dataset.lmsHistoryUrl;
+      name.textContent = button.dataset.participantName || '';
+      list.replaceChildren();
+      error.hidden = true;
+      empty.hidden = true;
+      retry.hidden = true;
+      status.textContent = 'Загружаем историю…';
     });
+    historyDialog.addEventListener('shown.bs.dialog', loadHistory);
     retry.addEventListener('click', loadHistory);
-    historyDialog.addEventListener('close', () => {
+    historyDialog.addEventListener('hide.bs.dialog', () => {
       historyRequest?.abort();
       historyRequest = null;
       historyDialog.removeAttribute('aria-busy');
     });
   }
-
-  workspace.querySelectorAll('[data-lms-close-dialog]').forEach((button) => {
-    button.addEventListener('click', () => button.closest('dialog')?.close());
-  });
-
-  workspace.querySelectorAll('dialog').forEach((dialog) => {
-    dialog.addEventListener('click', (event) => {
-      if (event.target !== dialog) return;
-      const bounds = dialog.getBoundingClientRect();
-      if (
-        event.clientX < bounds.left ||
-        event.clientX > bounds.right ||
-        event.clientY < bounds.top ||
-        event.clientY > bounds.bottom
-      ) {
-        dialog.close();
-      }
-    });
-  });
 
   workspace.querySelectorAll('form[data-lms-unavailable]').forEach((form) => {
     form.addEventListener('submit', (event) => event.preventDefault());
@@ -282,13 +265,17 @@ if (workspace) {
   workspace.querySelectorAll('dialog[data-lms-auto-open]').forEach((dialog) => {
     if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
 
-    dialog.showModal();
-    dialog.querySelector('[role="alert"]')?.focus();
+    Dialog.getOrCreateInstance(dialog).show().then(() => {
+      dialog.querySelector('[role="alert"]')?.focus();
+    });
   });
 
   workspace.querySelectorAll('[data-lms-filter-scope]').forEach((scope) => {
     const form = scope.querySelector('[data-lms-filter-form]');
     if (!form) return;
+    form.querySelectorAll('[data-bs-toggle="combobox"]').forEach((toggle) => {
+      Combobox.getOrCreateInstance(toggle);
+    });
     const rows = Array.from(scope.querySelectorAll('[data-lms-filter-row]'));
     const noResults = scope.querySelector('[data-lms-no-results]');
     const visibleCount = scope.querySelector('[data-lms-visible-count]');

@@ -1,0 +1,20 @@
+{% from "subprojects/lms/components/workspace_ui.html" import dialog_header %}
+
+<dialog
+  class="dialog dialog-lg dialog-scrollable dialog-slide-down"
+  id="participant-history"
+  aria-labelledby="participant-history-title"
+>
+  {{ dialog_header("История зачисления", "participant-history-title") }}
+  <div class="dialog-body">
+    <p class="lms-help mb-3" data-lms-history-name></p>
+    <p class="lms-caption" role="status" aria-live="polite" data-lms-history-status></p>
+    <div class="alert theme-danger" role="alert" data-lms-history-error hidden></div>
+    <p class="lms-help" data-lms-history-empty hidden>История пока пуста.</p>
+    <ol class="lms-history-list lms-enrollment-history" aria-label="События зачисления" data-lms-history-list></ol>
+    <button type="button" class="btn-outline theme-secondary" data-lms-history-retry hidden>Повторить</button>
+  </div>
+  <div class="dialog-footer">
+    <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">Закрыть</button>
+  </div>
+</dialog>

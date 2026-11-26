@@ -22,9 +22,7 @@
 
 {% macro dialog_header(title, title_id) %}
   <header class="dialog-header">
-    <h3 id="{{ title_id }}">{{ title }}</h3>
-    <button type="button" class="btn-close" data-lms-close-dialog aria-label="Закрыть окно">
-      <i class="bi bi-x-lg" aria-hidden="true"></i>
-    </button>
+    <h3 class="dialog-title" id="{{ title_id }}">{{ title }}</h3>
+    <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Закрыть окно"></button>
   </header>
 {% endmacro %}
