@@ -213,6 +213,26 @@
             </div>
           </div>
         </div>
+        {% if not user.email_confirmed %}
+          <div class="detail-card nw mb-3">
+            <p class="mb-2"><strong>Email пока не подтверждён</strong></p>
+            <p class="mb-3">
+              Для входа по email и паролю подтверди адрес по ссылке из письма.
+              Если письма нет, проверь папку «Спам» или отправь его ещё раз.
+            </p>
+            <form
+              id="resend-email-confirmation-form"
+              method="post"
+              action="{{ url_for('user:resend-email-confirmation').path }}"
+            >
+              <input type="hidden" name="token_key" value="{{ csrf_token }}">
+              <button type="submit" class="btn-outline theme-secondary">
+                Отправить письмо ещё раз
+              </button>
+            </form>
+            <p id="email-confirmation-status" class="mt-3 mb-0" role="status" aria-live="polite" hidden></p>
+          </div>
+        {% endif %}
         <div class="detail-card nw mb-3">
           <div class="row">
             <div class="col-7 sm:col-8 align-self-center">
@@ -290,6 +310,7 @@
         <div class="dialog-body">
           <form id="credentials-form"
                 method="post"
+                data-user-id="{{ user.id }}"
             {% if user.email %}
                 action="{{ url_for('user:change-password') }}">
             {% else %}
@@ -524,6 +545,8 @@
       'submit',
       async (event) => {
         event.preventDefault();
+        const button = form.elements.namedItem('credentials-submit');
+        if (button.disabled) return;
         statusBox.hidden = true;
 
         if (password.value !== confirmation.value) {
@@ -532,8 +555,8 @@
           return;
         }
 
-        const button = form.elements.namedItem('credentials-submit');
         button.disabled = true;
+        let completed = false;
 
         try {
           const response = await fetch(form.action, {
@@ -541,7 +564,26 @@
             body: new FormData(form),
             credentials: 'same-origin',
           });
-          if (response.status === 201 || response.status === 204) {
+          if (response.status === 201) {
+            const data = await response.json().catch(() => ({}));
+            const notice = data.confirmation_email_queued === true
+              ? 'queued'
+              : 'unconfirmed';
+            try {
+              sessionStorage.setItem(
+                `email-confirmation-notice:${form.dataset.userId}`,
+                notice,
+              );
+            } catch {
+              // The profile still shows confirmation instructions without storage.
+            }
+            completed = true;
+            showStatus('Email и пароль сохранены. Подтверди адрес по ссылке из письма.', false);
+            window.location.reload();
+            return;
+          }
+          if (response.status === 204) {
+            completed = true;
             showStatus('Пароль сохранён', false);
             window.location.reload();
             return;
@@ -570,7 +612,7 @@
         } catch {
           showStatus('Не удалось связаться с сервером');
         } finally {
-          button.disabled = false;
+          button.disabled = completed;
         }
       },
     );
@@ -622,4 +664,5 @@
       passwordToggleIcon.classList.toggle('bi-eye-slash', visible);
     });
   </script>
+  <script src="/static/scripts/profile_email_confirmation.js" defer></script>
 {% endblock %}
