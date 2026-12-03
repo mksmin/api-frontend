@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Подтверди почту{% endblock %}
+
+{% block extra_scripts %}{% endblock %}
+
+{% block extra_meta %}
+  <meta name="referrer" content="no-referrer">
+{% endblock %}
+
+{% block head_extra %}
+  <style>
+    .pending-email-confirmation {
+      --telegram-gradient: linear-gradient(90deg, #c29aff, #8774e1);
+    }
+
+    #pending-email-heading {
+      min-block-size: 1.5em;
+    }
+
+    .pending-email-confirmation__icon {
+      display: inline-block;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .pending-email-confirmation__message {
+      max-width: 42rem;
+      margin-block: 1.5rem;
+      font-size: clamp(1rem, 3vw, 1.5rem);
+      line-height: 1.6;
+    }
+
+    .pending-email-confirmation__button {
+      width: fit-content;
+      border: 0 !important;
+    }
+
+    .pending-email-confirmation__button:is(:hover, :focus-visible) {
+      color: var(--color-secondary);
+    }
+
+    .pending-email-confirmation__switch-account {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3rem;
+      max-width: 100%;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid #b597e066;
+      border-radius: 999px;
+      background-color: #8774e11a;
+      color: var(--base-text-color);
+      font-weight: 500;
+      text-align: center;
+      text-decoration: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pending-email-confirmation__switch-account:hover {
+      border-color: var(--color-secondary);
+      background-color: #8774e133;
+      color: var(--base-text-color);
+    }
+
+    .pending-email-confirmation__switch-account:focus-visible {
+      outline: 2px solid var(--color-secondary);
+      outline-offset: 3px;
+    }
+
+    .pending-email-confirmation__resend {
+      border-color: var(--color-secondary);
+      background-color: var(--color-secondary);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .pending-email-confirmation__resend:hover {
+      background-color: #9c88ef;
+      color: #fff;
+    }
+
+    .pending-email-confirmation__resend:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .pending-email-confirmation__resend[aria-busy="true"] {
+      cursor: wait;
+    }
+
+    .pending-email-confirmation__status {
+      max-width: 42rem;
+      margin-top: 1rem;
+      line-height: 1.6;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pending-email-confirmation .wrapper,
+      .pending-email-confirmation .element,
+      .pending-email-confirmation .fade-up {
+        animation: none !important;
+      }
+
+      .pending-email-confirmation .fade-up {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+  <noscript>
+    <style>
+      .pending-email-confirmation .fade-up {
+        opacity: 1;
+        transform: none;
+      }
+    </style>
+  </noscript>
+{% endblock %}
+
+{% block content %}
+  <section
+    class="pending-email-confirmation full-screen d-flex justify-content-center align-items-center w-100 h-100 position-relative overflow-x-hidden"
+    aria-labelledby="pending-email-heading"
+  >
+    <div class="gradient gradient-telegram" style="--top: 40%" aria-hidden="true">
+      <div class="wrapper" style="--size: 500px">
+        <div class="element"></div>
+        <div class="element"></div>
+        <div class="element"></div>
+        <div class="element"></div>
+      </div>
+    </div>
+    <div class="form-signin w-100 m-auto">
+      <i
+        class="pending-email-confirmation__icon bi bi-envelope-paper text-gradient text-telegram fade-up delay-1"
+        style="font-size: clamp(1rem, 8vw, 5rem); padding-inline: 2px; padding-block: 1rem;"
+        aria-hidden="true"
+      ></i>
+      <h1 id="pending-email-heading" class="h3 mb-3 header" style="font-size: clamp(2rem, 9vw, 4.5rem)">
+        <span class="word fade-up delay-2 text-gradient text-telegram text-balance">Подтверди</span>
+        <span class="word fade-up delay-3">почту</span>
+      </h1>
+
+      <p class="pending-email-confirmation__message fade-up delay-4">
+        Чтобы войти, перейди по ссылке из письма с подтверждением.
+        Если письма нет, проверь папку «Спам».
+      </p>
+
+      <form
+        id="pending-email-resend-form"
+        class="fade-up delay-5"
+        method="post"
+        action="{{ url_for('user:resend-pending-email-confirmation').path }}"
+        data-login-url="{{ url_for('auth:login').path }}"
+      >
+        <input type="hidden" name="token_key" value="{{ csrf_token }}">
+        <button
+          class="pending-email-confirmation__switch-account pending-email-confirmation__resend"
+          type="submit"
+          aria-describedby="pending-email-resend-status"
+          disabled
+        >
+          Отправить письмо ещё раз
+        </button>
+        <p
+          id="pending-email-resend-status"
+          class="pending-email-confirmation__status"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          hidden
+        ></p>
+      </form>
+
+      <noscript>
+        <p class="mt-3">Для повторной отправки письма включи JavaScript.</p>
+      </noscript>
+
+      <a
+        class="pending-email-confirmation__button d-block btn-lg btn-gradient btn-telegram fade-up delay-5 ms-auto rounded-pill py-5 my-5 text-decoration-none"
+        href="{{ url_for('auth:login').path }}"
+      >
+        Я подтвердил — войти
+      </a>
+
+      <a class="pending-email-confirmation__switch-account fade-up delay-5" href="{{ url_for('auth:login').path }}">
+        Войти с другим аккаунтом
+      </a>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="/static/scripts/pending_email_confirmation.js" defer></script>
+  <script>
+    function revealEmailConfirmation() {
+      setTimeout(() => {
+        document.body.classList.add('page-loaded');
+      }, 300);
+    }
+
+    if (document.readyState === 'complete') {
+      revealEmailConfirmation();
+    } else {
+      window.addEventListener('load', revealEmailConfirmation, { once: true });
+    }
+  </script>
+{% endblock %}
