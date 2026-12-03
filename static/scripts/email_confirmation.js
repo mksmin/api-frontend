@@ -15,7 +15,7 @@
   }
 
   if (!token || !token.trim()) {
-    message.textContent = 'Открой ссылку подтверждения из письма.';
+    window.location.replace('/login');
     return;
   }
 
